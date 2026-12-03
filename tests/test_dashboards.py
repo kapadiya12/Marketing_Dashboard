@@ -154,6 +154,23 @@ def test_dashboard_seo_geo_updates_box(admin_user, products, login):
         assert card["label"] == "SEO / GEO updates" and card["value"] == 2 and card["url"].endswith("#seo-updates")
 
 
+def test_module_card_progress_credits_work_underway(admin_user, products, login):
+    a = products[0]
+    client = login(admin_user)
+
+    def consultants_pct():
+        cards = client.get(reverse("products:dashboard", args=[a.slug])).context["module_cards"]
+        return next(c["pct"] for c in cards if c["module"].key == "consultants")
+
+    create_record("consultants", a, suffix="1", status="identified")  # not started yet
+    assert consultants_pct() == 0
+    create_record("consultants", a, suffix="2", status="contacted")  # underway: half
+    assert consultants_pct() == 25
+    create_record("consultants", a, suffix="3", status="engaged")  # done
+    create_record("consultants", a, suffix="4", status="inactive")  # dropped: left out
+    assert consultants_pct() == 50  # (1 done + 1 underway / 2) of 3 live records
+
+
 def test_module_cards_show_each_modules_own_figures(admin_user, products, login):
     from apps.analytics.services import CARD_STATS
 

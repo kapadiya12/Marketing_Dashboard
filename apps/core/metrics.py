@@ -99,8 +99,24 @@ def pct(part, whole):
     return round(part * 100 / whole) if whole else 0
 
 
+def progress_pct(completed, underway, total, closed=0):
+    """Work done: completed records count fully and underway ones half; closed (dropped) ones are left out."""
+    live = total - closed
+    return min(round((completed + underway / 2) * 100 / live), 100) if live > 0 else 0
+
+
 def completed_q(resource_key):
     return Q(status__in=keys_in_state(resource_key, "completed"))
+
+
+def closed_q(resource_key):
+    return Q(status__in=keys_in_state(resource_key, "closed"))
+
+
+def underway_q(resource_key):
+    """Open records past the first (starting) status, e.g. In Progress or Submitted but not Not Started."""
+    open_keys = keys_in_state(resource_key, "open")
+    return open_q(resource_key) & ~Q(status__in=open_keys[:1]) if open_keys else Q(pk__in=[])
 
 
 def open_q(resource_key):

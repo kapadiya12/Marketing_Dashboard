@@ -86,7 +86,9 @@ class DashboardData:
         ck = ("counts", key)
         if ck not in self._cache:
             c = self.pqs(key).aggregate(total=Count("pk"), completed=Count("pk", filter=m.completed_q(key)),
-                                        pending=Count("pk", filter=m.open_q(key)))
+                                        pending=Count("pk", filter=m.open_q(key)),
+                                        underway=Count("pk", filter=m.underway_q(key)),
+                                        closed=Count("pk", filter=m.closed_q(key)))
             c["overdue"] = self.qs(key).filter(m.overdue_q(registry.get(key))).count()
             self._cache[ck] = c
         return self._cache[ck]
@@ -380,7 +382,7 @@ class DashboardData:
             cards.append({
                 "module": module, "resource": res, "total": c["total"], "completed": c["completed"],
                 "pending": c["pending"], "overdue": c["overdue"],
-                "pct": m.pct(c["completed"], c["total"]),
+                "pct": m.progress_pct(c["completed"], c["underway"], c["total"], c["closed"]),
                 "stats": self.card_stats(res, module.key) if stats else [],
                 "urls": {
                     "total": self.list_url(res.key, period=True),

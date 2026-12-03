@@ -28,7 +28,7 @@ def dashboard_tables(data, k, comparison=None, deadlines=None, workload=None, ac
                "rows": [[c["label"], kpi_text(c), c["hint"]] for c in data.kpi_cards(k)]}]
     cards = data.module_cards()
     tables.append({"title": "Modules", "headers": ["Module", "Tracked", "Completed", "Pending", "Overdue",
-                                                   "Completion %"],
+                                                   "Progress %"],
                    "rows": [[c["module"].label, c["total"], c["completed"], c["pending"], c["overdue"], c["pct"]]
                             for c in cards]})
     if comparison and len(comparison) > 1:
