@@ -9,6 +9,8 @@ POST_SCREENSHOTS = {
     ("shifteaze", "r/managers"): "img/reddit/shifteaze-r-managers.png",
     ("shifteaze", "r/BPOinPH"): "img/reddit/shifteaze-r-bpoinph.png",
     ("shifteaze", "Reddit (shift scheduling thread)"): "img/reddit/shifteaze-shift-scheduling-thread.png",
+    ("shifteaze", "Reddit (evening shift thread)"): "img/reddit/shifteaze-evening-shift-thread.png",
+    ("shifteaze", "r/Firefighting"): "img/reddit/shifteaze-r-firefighting.png",
 }
 
 
