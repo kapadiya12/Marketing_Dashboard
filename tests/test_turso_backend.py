@@ -84,6 +84,25 @@ def test_replica_syncs_only_after_a_write_or_on_its_timer(tmp_path, monkeypatch)
     assert b.syncs == 4
 
 
+def test_migrations_run_on_turso_when_foreign_keys_stay_on(tmp_path, monkeypatch, django_db_blocker):
+    """On Turso PRAGMA foreign_keys = OFF may not take; the schema editor must still open there (Django's SQLite
+    foreign keys are deferred to COMMIT), while a plain local file keeps Django's check."""
+    with django_db_blocker.unblock():
+        local = _wrapper(str(tmp_path / "local.db"))
+        local.connect()
+        local.connection.execute("BEGIN")  # inside a transaction SQLite ignores PRAGMA foreign_keys = OFF
+        assert local.disable_constraint_checking() is False
+
+        turso = _wrapper(str(tmp_path / "turso.db"))
+        turso.connect()
+        turso.connection.execute("BEGIN")
+        monkeypatch.setattr(DatabaseWrapper, "is_remote", property(lambda self: True))
+        assert turso.disable_constraint_checking() is True
+        for db in (local, turso):
+            db.connection.execute("ROLLBACK")
+            db.close()
+
+
 def test_commit_and_rollback_are_sent_as_sql():
     """The driver's commit() checks the local replica for an open transaction and can skip the COMMIT that
     a BEGIN sent to Turso needs; the backend sends it itself."""

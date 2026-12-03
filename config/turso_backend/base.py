@@ -251,6 +251,14 @@ class DatabaseWrapper(sqlite_base.DatabaseWrapper):
     def _set_autocommit(self, autocommit):
         """The driver always autocommits; atomic() starts transactions with an explicit BEGIN."""
 
+    def disable_constraint_checking(self):
+        # Django's SQLite schema editor turns foreign keys off for each migration and refuses to run when they stay
+        # on. Through Turso they can stay on: after a migration's COMMIT, the next migration's PRAGMA foreign_keys
+        # = OFF did not take ("SQLite schema editor cannot be used while foreign key constraint checks are
+        # enabled"). Django's SQLite foreign keys are DEFERRABLE INITIALLY DEFERRED, checked only at COMMIT when a
+        # migration's changes are complete, so migrations are safe with them on.
+        return super().disable_constraint_checking() or self.is_remote
+
     def is_usable(self):
         try:
             self.connection.execute("SELECT 1")
