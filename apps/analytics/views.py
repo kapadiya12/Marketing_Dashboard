@@ -91,7 +91,7 @@ def _dashboard_context(request):
         "selected_product": selected,
         "period": period,
         "periods": PERIODS,
-        "kpi_cards": data.kpi_cards(k),
+        "kpi_cards": data.kpi_cards(k, hide_empty=True),
         "k": k,
         "comparison": comparison,
         "charts": data.charts(comparison),

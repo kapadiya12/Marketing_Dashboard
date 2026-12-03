@@ -40,6 +40,7 @@ def _populate(product, platform, users=None):
                   opportunity_value=Decimal("1000"), follow_up_date=past)
     create_record("consultants", product, status="engaged", follow_up_date=past)
     create_record("investors", product, status="meeting_scheduled", follow_up_date=future)
+    create_record("social", product, status="published")
     create_record("tasks", product, due_date=past, priority="urgent", assigned_to=assignee)
     create_record("tasks", product, suffix="2", due_date=today, assigned_to=assignee)
     create_record("tasks", product, suffix="3", status="done")

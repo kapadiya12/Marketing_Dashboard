@@ -201,7 +201,7 @@ class DashboardData:
         scope = {"product": product.slug} if product is not None else {}
         return m.with_query(reverse("analytics:drilldown"), metric=metric, **scope, **self.period_params(), **params)
 
-    def kpi_cards(self, k):
+    def kpi_cards(self, k, hide_empty=False):
         cur = "currency"
         cards = {
             "products": m.kpi("Products", k["products"], "bi-boxes", "primary", key="products",
@@ -254,7 +254,9 @@ class DashboardData:
         if self.product is not None:  # a module switched off for this product takes its box with it
             enabled = set(self.product.enabled_module_keys())
             visible = [key for key in visible if KPI_MODULES.get(key, key) in enabled or key not in MODULE_KPIS]
-        return [cards[key] for key in visible if key in cards]
+        shown = [cards[key] for key in visible if key in cards]
+        # dashboards show only boxes with a figure; exports keep every one
+        return [c for c in shown if c["value"]] if hide_empty else shown
 
     # -- drill-down ---------------------------------------------------------
     DRILL_METRICS = {

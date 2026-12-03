@@ -52,7 +52,7 @@ def product_dashboard(request, slug):
         "period": period,
         "periods": PERIODS,
         "k": k,
-        "kpi_cards": data.kpi_cards(k),
+        "kpi_cards": data.kpi_cards(k, hide_empty=True),
         "module_cards": module_cards,
         "charts": data.charts(),
         "deadlines": data.upcoming_deadlines(),

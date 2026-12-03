@@ -179,6 +179,7 @@ def test_community_question_and_answer_view(admin_user, products, login):
 
 
 def test_dashboard_hides_products_overdue_listings_boxes(admin_user, products, login):
+    create_record("leadgen", products[0])  # boxes with a figure to show
     keys = [c["key"] for c in login(admin_user).get(reverse("analytics:dashboard")).context["kpi_cards"]]
     assert "products" not in keys and "overdue" not in keys and "listings" not in keys
     assert "activities" in keys and "leads" in keys

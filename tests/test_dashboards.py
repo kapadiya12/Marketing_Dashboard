@@ -61,6 +61,8 @@ def test_switched_off_module_leaves_the_product_dashboard(admin_user, products, 
 
     a, b = products
     create_record("investors", a)
+    create_record("investors", b)
+    create_record("leadgen", a)
     ProductModuleConfiguration.objects.update_or_create(product=a, module="investors",
                                                         defaults={"is_enabled": False})
     client = login(admin_user)
@@ -121,6 +123,7 @@ def test_period_and_product_filters(admin_user, products, login):
 
 
 def test_dashboard_layout_configuration_persists(admin_user, products, login):
+    create_record("meetings", products[0])  # boxes with a figure to show
     client = login(admin_user)
     data = {f"kpi_visible_{k}": "on" for k in ["products", "activities"]}
     data.update({"section_visible_kpis": "on", "section_order_kpis": "0"})
@@ -264,3 +267,20 @@ def test_switched_off_modules_leave_no_gaps_in_the_numbering(admin_user, product
     assert "Module 7 ·" in social
     other = client.get(reverse("products:dashboard", args=[b.slug]))
     assert {c["module"].key: c["number"] for c in other.context["module_cards"]}["social"] == 10  # untouched
+
+
+def test_dashboards_show_only_boxes_with_a_figure(admin_user, products, login):
+    a, _ = products
+    create_record("meetings", a)
+    create_record("calls", a)
+    client = login(admin_user)
+    for url in (reverse("products:dashboard", args=[a.slug]), reverse("analytics:dashboard")):
+        cards = client.get(url).context["kpi_cards"]
+        keys = [c["key"] for c in cards]
+        assert all(c["value"] for c in cards)
+        assert "meetings" in keys and "calls" in keys and "activities" in keys
+        assert "investors" not in keys and "ad_spend" not in keys and "seo" not in keys  # 0: hidden
+    report = client.get(reverse("reports:index") + "?format=csv")  # exports keep every figure, zeros included
+    k = DashboardData(admin_user, [a], resolve_period({}), product=a).kpis()
+    all_cards = DashboardData(admin_user, [a], resolve_period({}), product=a).kpi_cards(k)
+    assert "investors" in [c["key"] for c in all_cards] and report.status_code in (200, 302)
