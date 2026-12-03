@@ -18,7 +18,7 @@
     </div>
   {% else %}
     <div class="row g-3 p-3 pb-0">
-      <div class="col-6 col-lg"><div class="kpi-label">Emails sent</div><div class="kpi-value">{{ totals.sent }}</div><div class="kpi-hint">{{ totals.sent_today }} today</div></div>
+      <div class="col-6 col-lg"><div class="kpi-label">Emails sent</div><div class="kpi-value">{{ totals.sent }}</div><div class="kpi-hint">{{ totals.sent_today }} today{% if totals.sent_elsewhere %} · {{ totals.sent_elsewhere }} from other tools{% endif %}</div></div>
       <div class="col-6 col-lg"><div class="kpi-label">Open rate</div><div class="kpi-value">{{ totals.open_rate }}%</div><div class="kpi-hint">{{ totals.opened }} opened</div></div>
       <div class="col-6 col-lg"><div class="kpi-label">Click rate</div><div class="kpi-value">{{ totals.click_rate }}%</div><div class="kpi-hint">{{ totals.clicked }} clicked</div></div>
       <div class="col-6 col-lg"><div class="kpi-label">Replies</div><div class="kpi-value">{{ totals.replied }}</div><div class="kpi-hint">{{ totals.reply_rate }}% of {{ totals.mailed }} mailed</div></div>
@@ -32,7 +32,7 @@
         {% for r in rows %}
           <tr>
             <td data-label="Product">{% if r.product %}<span class="product-dot" style="background:{{ r.product.brand_color }}"></span>{% endif %}<span class="fw-semibold">{{ r.name }}</span></td>
-            <td data-label="Sent">{{ r.sent }}</td>
+            <td data-label="Sent">{{ r.sent }}{% if r.sent_elsewhere %} <small class="text-muted" title="Sent from other tools">({{ r.sent_elsewhere }} other tools)</small>{% endif %}</td>
             <td data-label="Today">{{ r.sent_today }}</td>
             <td data-label="Opened" style="min-width:120px"><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1"><div class="progress-bar" data-width="{{ r.open_rate }}%"{% if r.product %} style="background:{{ r.product.brand_color }}"{% endif %}></div></div><small>{{ r.open_rate }}%</small></div></td>
             <td data-label="Clicked">{{ r.click_rate }}%</td>

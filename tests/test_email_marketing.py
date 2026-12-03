@@ -11,6 +11,7 @@ import pytest
 from django.urls import reverse
 
 from apps.email_marketing.access import make_token
+from apps.products.models import Product
 
 URL = "https://mail.example.com"
 SECRET = "s" * 40
@@ -142,6 +143,21 @@ def test_product_card_shows_live_email_figures(linked, admin_user, users, produc
     assert "<strong>200</strong>sent" in card and "25.0%" in card and "<strong>120</strong>contacts" in card
     assert f'href="{reverse("email_marketing:open")}?product=proceaze"' in card
     assert login(users["viewer_a"]).get(stats_url).status_code == 403
+
+
+def test_emails_sent_from_other_tools_add_to_sent_but_not_rates(linked, admin_user, products, login):
+    procurement = products[0]
+    procurement.emails_sent_elsewhere = 1000
+    procurement.save()
+    Product.objects.create(name="Veracity", slug="veracity", emails_sent_elsewhere=800)  # not in the email system yet
+    url = reverse("email_marketing:product_stats") + "?product=proceaze"
+    with mock.patch("urllib.request.urlopen", return_value=_respond(SUMMARY)):
+        card = login(admin_user).get(url).content.decode()
+        page = login(admin_user).get(reverse("email_marketing:summary")).content.decode()
+        other = login(admin_user).get(reverse("email_marketing:product_stats") + "?product=veracity").content.decode()
+    assert "<strong>1200</strong>sent" in card and "25.0%" in card and "1000 from other tools" in card
+    assert ">2140<" in page and "1800 from other tools" in page
+    assert "<strong>800</strong>sent" in other and "No emails sent" not in other
 
 
 def test_product_card_waits_for_a_sleeping_email_system(linked, admin_user, products, login):

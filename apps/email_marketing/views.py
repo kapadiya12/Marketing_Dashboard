@@ -80,15 +80,22 @@ def _summary_rows(user, data):
     products = {email_product_name(p).lower(): p for p in accessible_products(user)
                 if admin or has_level(user, p, MODULE, "read")}
     rows = []
-    for item in data.get("products", []):
+    items = list(data.get("products", []))
+    listed = {str(item.get("product", "")).lower() for item in items}
+    # a product that only sent mail from other tools has no row in the email system yet
+    items += [{"product": name} for name, p in products.items() if p.emails_sent_elsewhere and name not in listed]
+    for item in items:
         product = products.get(str(item.get("product", "")).lower())
         if product is None and not admin:
             continue
         sent, mailed = item.get("sent", 0), item.get("mailed", 0)
+        elsewhere = product.emails_sent_elsewhere if product else 0
         rows.append({
             "name": product.name if product else item.get("product", ""),
             "product": product,
-            "sent": sent, "sent_today": item.get("sentToday", 0), "opened": item.get("opened", 0),
+            # rates stay on what the email system tracked: it never saw opens for mail sent elsewhere
+            "sent": sent + elsewhere, "tracked_sent": sent, "sent_elsewhere": elsewhere,
+            "sent_today": item.get("sentToday", 0), "opened": item.get("opened", 0),
             "clicked": item.get("clicked", 0), "replied": item.get("replied", 0), "mailed": mailed,
             "contacts": item.get("contacts", 0),
             "open_rate": _pct(item.get("opened", 0), sent), "click_rate": _pct(item.get("clicked", 0), sent),
@@ -113,9 +120,10 @@ def summary(request):
     else:
         rows = _summary_rows(request.user, data)
         totals = {key: sum(r[key] for r in rows) for key in
-                  ("sent", "sent_today", "opened", "clicked", "replied", "mailed", "contacts")}
-        totals.update(open_rate=_pct(totals["opened"], totals["sent"]),
-                      click_rate=_pct(totals["clicked"], totals["sent"]),
+                  ("sent", "tracked_sent", "sent_elsewhere", "sent_today", "opened", "clicked", "replied",
+                   "mailed", "contacts")}
+        totals.update(open_rate=_pct(totals["opened"], totals["tracked_sent"]),
+                      click_rate=_pct(totals["clicked"], totals["tracked_sent"]),
                       reply_rate=_pct(totals["replied"], totals["mailed"]))
         ctx.update(rows=rows, totals=totals, generated_at=data.get("generatedAt"))
     return render(request, "email_marketing/_summary.html", ctx)

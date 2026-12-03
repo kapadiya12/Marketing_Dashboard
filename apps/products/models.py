@@ -25,6 +25,9 @@ class Product(TimeStampedModel):
     website = models.URLField(blank=True)
     is_active = models.BooleanField(default=True, db_index=True)
     display_order = models.PositiveIntegerField(default=0)
+    emails_sent_elsewhere = models.PositiveIntegerField(
+        "Cold emails sent from other tools", default=0,
+        help_text="Emails sent outside the email system (e.g. Gmail). Added to the Cold Email 'sent' figure.")
     assigned_users = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="ProductMembership", related_name="products", blank=True
     )

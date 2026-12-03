@@ -43,7 +43,7 @@ class ProductForm(BootstrapModelForm):
     class Meta:
         model = Product
         fields = ["name", "slug", "tagline", "description", "logo", "brand_color", "website", "is_active",
-                  "display_order"]
+                  "display_order", "emails_sent_elsewhere"]
         widgets = {"brand_color": forms.TextInput(attrs={"type": "color"})}
 
     def clean_slug(self):
