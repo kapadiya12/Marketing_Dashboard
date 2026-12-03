@@ -2,6 +2,30 @@
 
 from django.db import migrations, models
 
+# Django's SQLite schema editor adds a NOT NULL field with a default by rebuilding the table (create a copy,
+# DROP the original, rename). products_product is referenced by nearly every table, and that rebuild failed the
+# deploy on Turso. A plain ADD COLUMN leaves the table and its references alone on SQLite, Turso and PostgreSQL.
+TABLE, COLUMN = "products_product", "emails_sent_elsewhere"
+LEFTOVER = "new__products_product"  # the copy an interrupted rebuild may leave behind
+
+
+def add_column(apps, schema_editor):
+    conn = schema_editor.connection
+    with conn.cursor() as cursor:
+        tables = set(conn.introspection.table_names(cursor))
+        if LEFTOVER in tables:
+            if TABLE in tables:
+                schema_editor.execute(f"DROP TABLE {LEFTOVER}")
+            else:  # the original was dropped before the copy was renamed: finish the rename
+                schema_editor.execute(f"ALTER TABLE {LEFTOVER} RENAME TO {TABLE}")
+        columns = {c.name for c in conn.introspection.get_table_description(cursor, TABLE)}
+    if COLUMN not in columns:
+        schema_editor.execute(f"ALTER TABLE {TABLE} ADD COLUMN {COLUMN} integer DEFAULT 0 NOT NULL")
+
+
+def drop_column(apps, schema_editor):
+    schema_editor.execute(f"ALTER TABLE {TABLE} DROP COLUMN {COLUMN}")
+
 
 class Migration(migrations.Migration):
 
@@ -10,9 +34,14 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
-            model_name='product',
-            name='emails_sent_elsewhere',
-            field=models.PositiveIntegerField(default=0, help_text="Emails sent outside the email system (e.g. Gmail). Added to the Cold Email 'sent' figure.", verbose_name='Cold emails sent from other tools'),
+        migrations.SeparateDatabaseAndState(
+            database_operations=[migrations.RunPython(add_column, drop_column)],
+            state_operations=[
+                migrations.AddField(
+                    model_name='product',
+                    name=COLUMN,
+                    field=models.PositiveIntegerField(default=0, help_text="Emails sent outside the email system (e.g. Gmail). Added to the Cold Email 'sent' figure.", verbose_name='Cold emails sent from other tools'),
+                ),
+            ],
         ),
     ]
