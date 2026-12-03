@@ -306,7 +306,8 @@ class DashboardData:
         """The module card's four figures (CARD_STATS), each linking to the records behind it."""
         if not res.kpis or module_key not in CARD_STATS:
             return []
-        ctx = {"product_count": len(self.products), "seo_updates": self._seo_updates()}
+        ctx = {"product_count": len(self.products), "seo_updates": self._seo_updates(),
+               "product_slug": self.product.slug if self.product else None}
         qs = self.pqs(res.key)
         kpis = res.kpis(qs, ctx)
         by_label = {k["label"]: k for k in kpis}

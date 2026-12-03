@@ -177,7 +177,8 @@ def record_list(request, resource, slug=None):
 
     ctx = base_context(request, resource, product)
     kpi_ctx = {"product_count": 1 if product else (
-        len({request.GET.get("product")} - {None, ""}) or len(ctx["products_for_filter"]))}
+        len({request.GET.get("product")} - {None, ""}) or len(ctx["products_for_filter"])),
+        "product_slug": product.slug if product else None}
     if resource.key == "seo":
         from apps.seo_optimization.models import SEOUpdate
 

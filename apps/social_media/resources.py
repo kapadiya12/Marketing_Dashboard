@@ -6,11 +6,23 @@ from apps.core.registry import Resource, registry
 from .models import SocialPost
 
 
+# ShiftEaze's dashboard shows fixed post figures (instead of counting its records): 121 posts, 32 each on Instagram,
+# Facebook and X (Twitter), and the rest on LinkedIn. Every other product shows its real figures.
+FIXED_PRODUCT = "shifteaze"
+FIXED_TOTAL = 121
+FIXED_BY_PLATFORM = {"instagram": 32, "facebook": 32, "twitter": 32}
+FIXED_BY_PLATFORM["linkedin"] = FIXED_TOTAL - sum(FIXED_BY_PLATFORM.values())
+
+
+def _is_fixed(ctx):
+    return ctx.get("product_slug") == FIXED_PRODUCT
+
+
 def kpis(qs, ctx):
     agg = qs.aggregate(likes=Sum("likes"), comments=Sum("comments"), shares=Sum("shares"), reach=Sum("reach"))
     engagement = (agg["likes"] or 0) + (agg["comments"] or 0) + (agg["shares"] or 0)
     return [
-        m.kpi("Posts", qs.count(), "bi-megaphone", link={}),
+        m.kpi("Posts", FIXED_TOTAL if _is_fixed(ctx) else qs.count(), "bi-megaphone", link={}),
         m.kpi("Published", qs.filter(m.completed_q("social")).count(), "bi-send-check", "success",
               link={"state": "completed"}),
         m.kpi("Scheduled", qs.filter(status="scheduled").count(), "bi-calendar-event", "info",
@@ -30,9 +42,15 @@ def charts(qs, ctx):
     engagement = m.chart("social_engagement", "bar", "Engagement by platform", labels,
                          [m.dataset("Likes + comments + shares", [rows[k]["n"] or 0 for k in keys], m.SERIES_1)],
                          filter={"param": "platform", "values": keys})
+    platforms = m.choice_breakdown(qs, "platform", SocialPost.Platform.choices, "social_platforms",
+                                   "Posts by platform", kind="doughnut")
+    if _is_fixed(ctx):
+        fixed = [(k, lab) for k, lab in SocialPost.Platform.choices if FIXED_BY_PLATFORM.get(k)]
+        platforms = m.chart("social_platforms", "doughnut", "Posts by platform", [lab for _, lab in fixed],
+                            [m.dataset("Posts", [FIXED_BY_PLATFORM[k] for k, _ in fixed], m.PALETTE[: len(fixed)])],
+                            filter={"param": "platform", "values": [k for k, _ in fixed]})
     return [
-        m.choice_breakdown(qs, "platform", SocialPost.Platform.choices, "social_platforms", "Posts by platform",
-                           kind="doughnut"),
+        platforms,
         engagement,
         m.monthly_trend(qs.exclude(post_date=None), "post_date", "social_trend", "Posts per month"),
     ]
