@@ -52,6 +52,9 @@ CARD_STATS = {
     "leadgen": [("Leads", "leads"), ("Contacted", "contacted"), ("Qualified", "qualified"),
                 ("Converted", "converted")],
 }
+# KPI boxes that belong to one module (box key -> module key, where they differ); the rest span modules.
+KPI_MODULES = {"ad_spend": "advertising"}
+MODULE_KPIS = {"listings", "seo", "ad_spend", "meetings", "events", "consultants", "investors", "social", "calls"}
 EXTRA_CAPTIONS = {"Contacted or beyond": "contacted", "Due diligence / negotiation": "in diligence",
                   "Registration deadlines (14 days)": "deadlines soon", "Total activity": "activity"}
 TONE_CLASS = {"success": "text-success", "warning": "text-warning", "info": "text-info", "danger": "text-danger"}
@@ -248,6 +251,9 @@ class DashboardData:
                            key="calls", url=self.list_url("calls", period=True)),
         }
         visible = layout.visible_keys(layout.kpi_cards(self.product))
+        if self.product is not None:  # a module switched off for this product takes its box with it
+            enabled = set(self.product.enabled_module_keys())
+            visible = [key for key in visible if KPI_MODULES.get(key, key) in enabled or key not in MODULE_KPIS]
         return [cards[key] for key in visible if key in cards]
 
     # -- drill-down ---------------------------------------------------------

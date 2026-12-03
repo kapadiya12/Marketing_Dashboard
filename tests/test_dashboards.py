@@ -56,6 +56,23 @@ def test_kpis_reflect_database(admin_user, products, platform, login):
     assert only_a["ad_spend"] == Decimal("2500")
 
 
+def test_switched_off_module_leaves_the_product_dashboard(admin_user, products, login):
+    from apps.products.models import ProductModuleConfiguration
+
+    a, b = products
+    create_record("investors", a)
+    ProductModuleConfiguration.objects.update_or_create(product=a, module="investors",
+                                                        defaults={"is_enabled": False})
+    client = login(admin_user)
+    page = client.get(reverse("products:dashboard", args=[a.slug]))
+    assert "investors" not in [c["module"].key for c in page.context["module_cards"]]
+    assert "investors" not in [c["key"] for c in page.context["kpi_cards"]]
+    assert "leads" in [c["key"] for c in page.context["kpi_cards"]]  # boxes spanning modules stay
+    assert client.get(reverse("products:records", args=[a.slug, "investors"])).status_code in (403, 404)
+    other = client.get(reverse("products:dashboard", args=[b.slug]))
+    assert "investors" in [c["key"] for c in other.context["kpi_cards"]]  # other products keep it
+
+
 def test_lead_generation_module_feeds_leads_generated(admin_user, products, login):
     a, b = products
     today = timezone.localdate()
