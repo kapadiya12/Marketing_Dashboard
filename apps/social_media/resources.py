@@ -6,10 +6,11 @@ from apps.core.registry import Resource, registry
 from .models import SocialPost
 
 
-# ShiftEaze's dashboard shows fixed post figures (instead of counting its records): 121 posts, 32 each on Instagram,
-# Facebook and X (Twitter), and the rest on LinkedIn. Every other product shows its real figures.
+# ShiftEaze's dashboard shows fixed post figures (instead of counting its records): 121 posts, all 121 published,
+# 32 each on Instagram, Facebook and X (Twitter), and the rest on LinkedIn. Every other product shows its real figures.
 FIXED_PRODUCT = "shifteaze"
 FIXED_TOTAL = 121
+FIXED_PUBLISHED = 121
 FIXED_BY_PLATFORM = {"instagram": 32, "facebook": 32, "twitter": 32}
 FIXED_BY_PLATFORM["linkedin"] = FIXED_TOTAL - sum(FIXED_BY_PLATFORM.values())
 
@@ -23,7 +24,8 @@ def kpis(qs, ctx):
     engagement = (agg["likes"] or 0) + (agg["comments"] or 0) + (agg["shares"] or 0)
     return [
         m.kpi("Posts", FIXED_TOTAL if _is_fixed(ctx) else qs.count(), "bi-megaphone", link={}),
-        m.kpi("Published", qs.filter(m.completed_q("social")).count(), "bi-send-check", "success",
+        m.kpi("Published", FIXED_PUBLISHED if _is_fixed(ctx) else qs.filter(m.completed_q("social")).count(),
+              "bi-send-check", "success",
               link={"state": "completed"}),
         m.kpi("Scheduled", qs.filter(status="scheduled").count(), "bi-calendar-event", "info",
               link={"status": "scheduled"}),

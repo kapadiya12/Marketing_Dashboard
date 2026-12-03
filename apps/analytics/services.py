@@ -250,6 +250,13 @@ class DashboardData:
                            hint=f"{k['calls_interested']} interested · {k['calls_meetings']} meetings booked",
                            key="calls", url=self.list_url("calls", period=True)),
         }
+        if self.product is not None and self.product.slug == "shifteaze":
+            # ShiftEaze shows fixed post figures (see apps.social_media.resources).
+            from apps.social_media.resources import FIXED_PUBLISHED, FIXED_TOTAL
+
+            card = cards["social"]
+            card["value"] = FIXED_TOTAL
+            card["hint"] = card["hint"].replace(f"{k['social_published']} published", f"{FIXED_PUBLISHED} published", 1)
         visible = layout.visible_keys(layout.kpi_cards(self.product))
         if self.product is not None:  # a module switched off for this product takes its box with it
             enabled = set(self.product.enabled_module_keys())
