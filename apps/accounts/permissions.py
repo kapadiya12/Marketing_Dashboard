@@ -20,8 +20,8 @@ from apps.core.request_cache import memo
 
 LEVELS = {"none": 0, "read": 1, "write": 2, "manage": 3}
 
-MARKETING_MODULES = {"listings", "community", "seo", "advertising", "events", "outreach", "social"}
-SALES_MODULES = {"outreach", "calls", "meetings", "consultants", "investors", "events"}
+MARKETING_MODULES = {"listings", "community", "seo", "advertising", "events", "outreach", "social", "leadgen"}
+SALES_MODULES = {"outreach", "calls", "meetings", "consultants", "investors", "events", "leadgen"}
 
 ROLE_DEFAULTS = {
     "product_manager": lambda module: "manage",

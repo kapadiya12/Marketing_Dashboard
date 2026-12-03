@@ -21,7 +21,7 @@ from . import layout
 User = get_user_model()
 
 PRIMARY_KEYS = ["listings", "community", "seo", "advertising", "events", "outreach", "meetings", "consultants",
-                "social", "calls",
+                "social", "calls", "leadgen",
                 "investors"]
 
 
@@ -49,6 +49,8 @@ CARD_STATS = {
                ("Engagement", "engagement")],
     "calls": [("Calls & messages", "calls"), ("Reached", "reached"), ("Interested", "interested"),
               ("Meetings booked", "meetings")],
+    "leadgen": [("Leads", "leads"), ("Contacted", "contacted"), ("Qualified", "qualified"),
+                ("Converted", "converted")],
 }
 EXTRA_CAPTIONS = {"Contacted or beyond": "contacted", "Due diligence / negotiation": "in diligence",
                   "Registration deadlines (14 days)": "deadlines soon", "Total activity": "activity"}
@@ -87,7 +89,6 @@ class DashboardData:
         if ck not in self._cache:
             c = self.pqs(key).aggregate(total=Count("pk"), completed=Count("pk", filter=m.completed_q(key)),
                                         pending=Count("pk", filter=m.open_q(key)),
-                                        underway=Count("pk", filter=m.underway_q(key)),
                                         closed=Count("pk", filter=m.closed_q(key)))
             c["overdue"] = self.qs(key).filter(m.overdue_q(registry.get(key))).count()
             self._cache[ck] = c
@@ -134,7 +135,8 @@ class DashboardData:
         k["ad_leads"] = ads["leads"] or 0
         k["event_leads"] = self.pqs("events").aggregate(v=Sum("leads_collected"))["v"] or 0
         k["lead_records"] = apply_period(self.qs("leads"), "created_at", self.period).count()
-        k["leads"] = k["ad_leads"] + k["event_leads"] + k["lead_records"]
+        k["leadgen"] = self.pqs("leadgen").count()
+        k["leads"] = k["leadgen"] + k["ad_leads"] + k["event_leads"] + k["lead_records"]
 
         meetings = self.pqs("meetings")
         k["meetings"] = meetings.count()
@@ -220,7 +222,8 @@ class DashboardData:
                               hint=f"Budget {k['ad_budget']:,.0f}", key="ad_spend",
                               url=self.list_url("advertising", period=True, sort="-actual_spend")),
             "leads": m.kpi("Leads generated", k["leads"], "bi-person-plus", "success",
-                           hint=f"Ads {k['ad_leads']} · Events {k['event_leads']} · Contacts {k['lead_records']}",
+                           hint=f"Lead gen {k['leadgen']} · Ads {k['ad_leads']} · Events {k['event_leads']} · "
+                                f"Contacts {k['lead_records']}",
                            key="leads", url=self.drill_url("leads")),
             "meetings": m.kpi("Customer meetings", k["meetings"], "bi-people", "primary",
                               hint=f"{k['meetings_upcoming']} upcoming", key="meetings",
@@ -277,6 +280,7 @@ class DashboardData:
                     add(res.key, self.qs(res.key).filter(m.overdue_q(res)), overdue="1")
         elif metric == "leads":
             pp = self.period_params()
+            add("leadgen", self.pqs("leadgen"), **pp)
             add("advertising", self.pqs("advertising").filter(leads__gt=0), preset="with_leads", sort="-leads", **pp)
             add("events", self.pqs("events").filter(leads_collected__gt=0), preset="with_leads", **pp)
             add("leads", apply_period(self.qs("leads"), "created_at", self.period), **pp)
@@ -382,7 +386,8 @@ class DashboardData:
             cards.append({
                 "module": module, "resource": res, "total": c["total"], "completed": c["completed"],
                 "pending": c["pending"], "overdue": c["overdue"],
-                "pct": m.progress_pct(c["completed"], c["underway"], c["total"], c["closed"]),
+                # every record added counts as done; dropped ones (rejected, cancelled, lost…) do not
+                "pct": m.pct(c["total"] - c["closed"], c["total"]),
                 "stats": self.card_stats(res, module.key) if stats else [],
                 "urls": {
                     "total": self.list_url(res.key, period=True),
@@ -459,7 +464,8 @@ class DashboardData:
             row["overdue"] += self.qs("tasks").filter(product=p).filter(m.overdue_q(registry.get("tasks"))).count()
             row["ad_spend"] = self.pqs("advertising").filter(product=p).aggregate(v=Sum("actual_spend"))["v"] or 0
             row["leads"] = (self.pqs("advertising").filter(product=p).aggregate(v=Sum("leads"))["v"] or 0) + \
-                (self.pqs("events").filter(product=p).aggregate(v=Sum("leads_collected"))["v"] or 0)
+                (self.pqs("events").filter(product=p).aggregate(v=Sum("leads_collected"))["v"] or 0) + \
+                self.pqs("leadgen").filter(product=p).count()
             row["meetings"] = self.pqs("meetings").filter(product=p).count()
             row["investors"] = self.qs("investors").filter(product=p).count()
             row["pct"] = m.pct(row["completed"], row["activities"])

@@ -33,7 +33,7 @@ def test_seed_creates_six_products_and_dashboards_load(admin_user, login):
     for slug in ["proceaze", "shifteaze", "ricroot", "rcsl", "payeaze", "veracity", "nextedge"]:
         resp = client.get(reverse("products:dashboard", args=[slug]))
         assert resp.status_code == 200
-        assert len(resp.context["module_cards"]) == 11
+        assert len(resp.context["module_cards"]) == 12
 
 
 def test_kpis_reflect_database(admin_user, products, platform, login):
@@ -54,6 +54,29 @@ def test_kpis_reflect_database(admin_user, products, platform, login):
 
     only_a = DashboardData(admin_user, [a], resolve_period({}), product=a).kpis()
     assert only_a["ad_spend"] == Decimal("2500")
+
+
+def test_lead_generation_module_feeds_leads_generated(admin_user, products, login):
+    a, b = products
+    today = timezone.localdate()
+    create_record("leadgen", a, suffix="1", lead_date=today)
+    create_record("leadgen", a, suffix="2", lead_date=today, status="converted")
+    create_record("leadgen", b, suffix="3", lead_date=today)
+
+    k = DashboardData(admin_user, [a, b], resolve_period({})).kpis()
+    assert k["leadgen"] == 3 and k["leads"] == 3
+    card = next(c for c in DashboardData(admin_user, [a, b], resolve_period({})).kpi_cards(k) if c["key"] == "leads")
+    assert card["value"] == 3 and "Lead gen 3" in card["hint"]
+
+    client = login(admin_user)
+    page = client.get(reverse("products:dashboard", args=[a.slug]))
+    assert page.context["k"]["leads"] == 2  # only this product's leads
+    module = next(c for c in page.context["module_cards"] if c["module"].key == "leadgen")
+    stats = {s["caption"]: s["value"] for s in module["stats"]}
+    assert stats["leads"] == 2 and stats["converted"] == 1
+    assert client.post(reverse("products:record_create", args=[a.slug, "leadgen"]),
+                       form_data("leadgen", a, suffix="9")).status_code == 302  # anyone with access can add
+    assert client.get(reverse("products:dashboard", args=[a.slug])).context["k"]["leads"] == 3
 
 
 def test_adding_record_updates_dashboards(admin_user, products, login):
@@ -154,7 +177,7 @@ def test_dashboard_seo_geo_updates_box(admin_user, products, login):
         assert card["label"] == "SEO / GEO updates" and card["value"] == 2 and card["url"].endswith("#seo-updates")
 
 
-def test_module_card_progress_credits_work_underway(admin_user, products, login):
+def test_module_card_counts_every_added_record_as_complete(admin_user, products, login):
     a = products[0]
     client = login(admin_user)
 
@@ -162,13 +185,13 @@ def test_module_card_progress_credits_work_underway(admin_user, products, login)
         cards = client.get(reverse("products:dashboard", args=[a.slug])).context["module_cards"]
         return next(c["pct"] for c in cards if c["module"].key == "consultants")
 
-    create_record("consultants", a, suffix="1", status="identified")  # not started yet
-    assert consultants_pct() == 0
-    create_record("consultants", a, suffix="2", status="contacted")  # underway: half
-    assert consultants_pct() == 25
-    create_record("consultants", a, suffix="3", status="engaged")  # done
-    create_record("consultants", a, suffix="4", status="inactive")  # dropped: left out
-    assert consultants_pct() == 50  # (1 done + 1 underway / 2) of 3 live records
+    assert consultants_pct() == 0  # nothing added yet
+    create_record("consultants", a, suffix="1", status="identified")  # added: complete
+    create_record("consultants", a, suffix="2", status="contacted")
+    create_record("consultants", a, suffix="3", status="engaged")
+    assert consultants_pct() == 100
+    create_record("consultants", a, suffix="4", status="inactive")  # dropped: not complete
+    assert consultants_pct() == 75
 
 
 def test_module_cards_show_each_modules_own_figures(admin_user, products, login):

@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     "apps.investors",
     "apps.social_media",
     "apps.cold_calls",
+    "apps.lead_generation",
 ]
 
 MIDDLEWARE = [

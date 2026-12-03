@@ -91,6 +91,13 @@ SAMPLES = {
         {"contact_name": "Example Rao", "company": "Example Logistics",
          "phone": "https://www.linkedin.com/in/example-profile", "notes": ""},
     ],
+    "leadgen": [
+        {"contact_name": "Example Mehta", "company": "Example Foods", "phone": "+91 90000 00001",
+         "profile_url": "https://www.linkedin.com/in/example-profile", "requirement": "Needs a D2C website",
+         "notes": "Found through a LinkedIn post asking for a developer."},
+        {"contact_name": "Example Iyer", "company": "Example Retail", "phone": "", "profile_url": "",
+         "requirement": "", "notes": ""},
+    ],
     "tasks": [
         {"title": "Send proposal to Example Industries", "description": "Include pricing for 50 users."},
         {"title": "Update G2 listing screenshots", "description": ""},

@@ -163,6 +163,9 @@ ever gets a 404.
 | 7 | Customer Meetings | Meeting (`meetings`) |
 | 8 | Expert Consultants | Consultant (`consultants`) with interaction history |
 | 9 | Investor Meetings | Investor (`investors`) with interaction history and the 10-stage pipeline |
+| 10 | Digital Marketing Posts | Post (`social`) |
+| 11 | Cold Calls & Messages | Call / message (`calls`) |
+| 12 | Lead Generation | Lead (`leadgen`), counted in the "Leads generated" card |
 | — | Tasks | Task (`tasks`), optionally linked to any record |
 
 Data-integrity rules:
