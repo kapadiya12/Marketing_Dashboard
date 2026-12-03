@@ -144,6 +144,7 @@ class DashboardData:
         k["meetings_upcoming"] = self.qs("meetings").filter(
             start_at__gte=timezone.now()).filter(m.open_q("meetings")).count()
 
+        k["events_total"] = self.pqs("events").count()
         k["events_upcoming"] = self.qs("events").filter(
             event_date__gte=self.today, event_date__lte=self.today + datetime.timedelta(days=60)
         ).filter(m.open_q("events")).count()
@@ -212,12 +213,13 @@ class DashboardData:
             "overdue": m.kpi("Overdue", k["overdue"], "bi-exclamation-triangle", "danger",
                              hint=f"{k['overdue_tasks']} tasks · {k['overdue_followups']} follow-ups", key="overdue",
                              url=self.drill_url("overdue")),
-            "listings": m.kpi("Listings approved", k["listings_approved"], "bi-globe2", "info",
-                              hint=f"of {k['listings_total']} tracked", key="listings",
-                              url=self.list_url("listings", period=True, state="completed")),
-            "seo": m.kpi("SEO / GEO updates", k["seo_updates"], "bi-journal-text", "purple",
-                         hint=f"{k['seo_total']} keywords tracked · {k['seo_on_target']} on target", key="seo",
-                         url=self.list_url("seo") + "#seo-updates"),
+            # module boxes: the big number is every record added; the hint breaks it down by status
+            "listings": m.kpi("Online listings", k["listings_total"], "bi-globe2", "info",
+                              hint=f"{k['listings_approved']} approved", key="listings",
+                              url=self.list_url("listings", period=True)),
+            "seo": m.kpi("SEO / GEO keywords", k["seo_total"], "bi-journal-text", "purple",
+                         hint=f"{k['seo_on_target']} on target · {k['seo_updates']} updates", key="seo",
+                         url=self.list_url("seo", period=True)),
             "ad_spend": m.kpi("Ad spend", k["ad_spend"], "bi-cash-stack", "warning", fmt=cur,
                               hint=f"Budget {k['ad_budget']:,.0f}", key="ad_spend",
                               url=self.list_url("advertising", period=True, sort="-actual_spend")),
@@ -228,18 +230,19 @@ class DashboardData:
             "meetings": m.kpi("Customer meetings", k["meetings"], "bi-people", "primary",
                               hint=f"{k['meetings_upcoming']} upcoming", key="meetings",
                               url=self.list_url("meetings", period=True)),
-            "events": m.kpi("Upcoming demo events", k["events_upcoming"], "bi-easel2", "info",
-                            hint="Next 60 days", key="events", url=self.list_url("events", preset="next_60")),
-            "consultants": m.kpi("Consultants engaged", k["consultants_engaged"], "bi-person-badge", "teal",
-                                 hint=f"of {k['consultants_total']} in directory", key="consultants",
-                                 url=self.list_url("consultants", state="completed")),
-            "investors": m.kpi("Investor outreach", k["investors_active"], "bi-bank", "indigo",
-                               hint=f"{k['investors_pct']}% of {k['investors_total']} beyond research",
-                               key="investors", url=self.list_url("investors", preset="beyond_research")),
-            "social": m.kpi("Digital marketing posts", k["social_published"], "bi-share", "pink",
-                            hint=f"Published of {k['social_posts']} · {k['social_engagement']:,} engagements · "
+            "events": m.kpi("Demo days & events", k["events_total"], "bi-easel2", "info",
+                            hint=f"{k['events_upcoming']} upcoming (next 60 days) · {k['event_leads']} leads",
+                            key="events", url=self.list_url("events", period=True)),
+            "consultants": m.kpi("Expert consultants", k["consultants_total"], "bi-person-badge", "teal",
+                                 hint=f"{k['consultants_engaged']} engaged", key="consultants",
+                                 url=self.list_url("consultants")),
+            "investors": m.kpi("Investors", k["investors_total"], "bi-bank", "indigo",
+                               hint=f"{k['investors_active']} beyond research ({k['investors_pct']}%)",
+                               key="investors", url=self.list_url("investors")),
+            "social": m.kpi("Digital marketing posts", k["social_posts"], "bi-share", "pink",
+                            hint=f"{k['social_published']} published · {k['social_engagement']:,} engagements · "
                                  f"{k['social_reach']:,} reach", key="social",
-                            url=self.list_url("social", period=True, state="completed")),
+                            url=self.list_url("social", period=True)),
             "calls": m.kpi("Cold calls & messages", k["calls"], "bi-telephone-outbound", "teal",
                            hint=f"{k['calls_interested']} interested · {k['calls_meetings']} meetings booked",
                            key="calls", url=self.list_url("calls", period=True)),

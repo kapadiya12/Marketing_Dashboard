@@ -106,9 +106,12 @@ def test_dashboard_boxes_open_matching_records(scope, admin_user, products, plat
     qs = "&product=proceaze" if scope != "org" else ""
     assert client.get(reverse("analytics:drilldown") + "?metric=overdue" + qs).context["total"] == k["overdue"]
     assert client.get(cards["meetings"]["url"]).context["total_count"] == k["meetings"]
-    assert client.get(cards["events"]["url"]).context["total_count"] == k["events_upcoming"]
-    assert client.get(cards["consultants"]["url"]).context["total_count"] == k["consultants_engaged"]
-    assert client.get(cards["investors"]["url"]).context["total_count"] == k["investors_active"]
+    # module boxes count every record added and open exactly those records
+    assert client.get(cards["events"]["url"]).context["total_count"] == k["events_total"]
+    assert client.get(cards["consultants"]["url"]).context["total_count"] == k["consultants_total"]
+    assert client.get(cards["investors"]["url"]).context["total_count"] == k["investors_total"]
+    assert client.get(cards["social"]["url"]).context["total_count"] == k["social_posts"] == cards["social"]["value"]
+    assert client.get(cards["seo"]["url"]).context["total_count"] == k["seo_total"] == cards["seo"]["value"]
 
 
 def test_module_cards_and_comparison_and_workload_links(admin_user, users, products, platform, login):

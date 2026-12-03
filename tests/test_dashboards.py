@@ -165,16 +165,32 @@ def test_reminders_command_creates_notifications(users, products):
     assert users["member_a"].notifications.count() == 1
 
 
-def test_dashboard_seo_geo_updates_box(admin_user, products, login):
+def test_dashboard_seo_box_counts_keywords_added(admin_user, products, login):
     from apps.seo_optimization.models import SEOUpdate
 
     a, _ = products
+    create_record("seo", a, suffix="1")
+    create_record("seo", a, suffix="2")
+    create_record("seo", a, suffix="3")
     SEOUpdate.objects.create(product=a, text="Ranking improved", created_by=admin_user)
     SEOUpdate.objects.create(product=a, text="Cited by ChatGPT", created_by=admin_user)
     client = login(admin_user)
     for url in (reverse("analytics:dashboard"), reverse("products:dashboard", args=[a.slug])):
         card = next(c for c in client.get(url).context["kpi_cards"] if c["key"] == "seo")
-        assert card["label"] == "SEO / GEO updates" and card["value"] == 2 and card["url"].endswith("#seo-updates")
+        assert card["label"] == "SEO / GEO keywords" and card["value"] == 3 and "2 updates" in card["hint"]
+
+
+def test_module_boxes_show_every_record_added_whatever_its_status(admin_user, products, login):
+    a, _ = products
+    create_record("social", a, suffix="1", status="draft")  # nothing published yet
+    create_record("social", a, suffix="2", status="draft")
+    create_record("consultants", a, suffix="1", status="identified")  # none engaged yet
+    create_record("events", a, suffix="1", event_date=timezone.localdate() - datetime.timedelta(days=90))  # past
+    cards = {c["key"]: c for c in login(admin_user).get(reverse("products:dashboard", args=[a.slug])).context[
+        "kpi_cards"]}
+    assert cards["social"]["value"] == 2 and cards["social"]["hint"].startswith("0 published")
+    assert cards["consultants"]["value"] == 1 and cards["consultants"]["hint"] == "0 engaged"
+    assert cards["events"]["value"] == 1 and cards["events"]["hint"].startswith("0 upcoming")
 
 
 def test_module_card_counts_every_added_record_as_complete(admin_user, products, login):
