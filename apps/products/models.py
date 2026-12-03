@@ -28,6 +28,10 @@ class Product(TimeStampedModel):
     emails_sent_elsewhere = models.PositiveIntegerField(
         "Cold emails sent from other tools", default=0,
         help_text="Emails sent outside the email system (e.g. Gmail). Added to the Cold Email 'sent' figure.")
+    email_rates_over_all_sent = models.BooleanField(
+        "Open / click rate over all sent emails", default=False,
+        help_text="Divide opens and clicks by every email sent, including those from other tools (which have no "
+                  "open tracking). Off: only by the emails the email system tracked.")
     assigned_users = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="ProductMembership", related_name="products", blank=True
     )
@@ -61,6 +65,12 @@ class Product(TimeStampedModel):
 
         disabled = set(self.module_configs.filter(is_enabled=False).values_list("module", flat=True))
         return [m.key for m in registry.modules() if m.key not in disabled]
+
+    def module_number(self, module_key):
+        """The module's number on this product: its place among the enabled modules, so switched-off ones leave
+        no gaps (RicRoot without modules 7-9 numbers Digital Marketing 7)."""
+        keys = self.enabled_module_keys()
+        return keys.index(module_key) + 1 if module_key in keys else None
 
 
 class ProductRole(models.TextChoices):

@@ -245,3 +245,22 @@ def test_module_cards_show_each_modules_own_figures(admin_user, products, login)
     ads = {s["caption"]: s for s in cards["advertising"]["stats"]}
     assert ads["spend"]["value"] == Decimal("1200") and ads["clicks"]["value"] == 40
     assert b"spend</a>" in resp.content and b"interested</a>" in resp.content
+
+
+def test_switched_off_modules_leave_no_gaps_in_the_numbering(admin_user, products, login):
+    from apps.products.models import ProductModuleConfiguration
+
+    a, b = products
+    for key in ("meetings", "consultants", "investors"):  # modules 7, 8 and 9
+        ProductModuleConfiguration.objects.update_or_create(product=a, module=key, defaults={"is_enabled": False})
+    client = login(admin_user)
+    page = client.get(reverse("products:dashboard", args=[a.slug]))
+    numbers = {c["module"].key: c["number"] for c in page.context["module_cards"]}
+    assert list(numbers.values()) == list(range(1, len(numbers) + 1))
+    assert numbers["social"] == 7 and numbers["calls"] == 8 and numbers["leadgen"] == 9
+    html = page.content.decode()
+    assert "7. Digital Marketing Posts" in html and "7. Digital Marketing" in html  # card and sidebar
+    social = client.get(reverse("products:records", args=[a.slug, "social"])).content.decode()
+    assert "Module 7 ·" in social
+    other = client.get(reverse("products:dashboard", args=[b.slug]))
+    assert {c["module"].key: c["number"] for c in other.context["module_cards"]}["social"] == 10  # untouched

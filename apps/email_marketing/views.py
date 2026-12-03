@@ -90,15 +90,18 @@ def _summary_rows(user, data):
             continue
         sent, mailed = item.get("sent", 0), item.get("mailed", 0)
         elsewhere = product.emails_sent_elsewhere if product else 0
+        # rates are on what the email system tracked (it never saw opens for mail sent elsewhere), unless the
+        # product asks for them over every email sent
+        rate_base = sent + elsewhere if product and product.email_rates_over_all_sent else sent
         rows.append({
             "name": product.name if product else item.get("product", ""),
             "product": product,
-            # rates stay on what the email system tracked: it never saw opens for mail sent elsewhere
-            "sent": sent + elsewhere, "tracked_sent": sent, "sent_elsewhere": elsewhere,
+            "sent": sent + elsewhere, "tracked_sent": sent, "sent_elsewhere": elsewhere, "rate_base": rate_base,
             "sent_today": item.get("sentToday", 0), "opened": item.get("opened", 0),
             "clicked": item.get("clicked", 0), "replied": item.get("replied", 0), "mailed": mailed,
             "contacts": item.get("contacts", 0),
-            "open_rate": _pct(item.get("opened", 0), sent), "click_rate": _pct(item.get("clicked", 0), sent),
+            "open_rate": _pct(item.get("opened", 0), rate_base),
+            "click_rate": _pct(item.get("clicked", 0), rate_base),
             "reply_rate": _pct(item.get("replied", 0), mailed),
             "url": (open_url(product) if can_open(user, product) else None) if product else open_url(view=item.get("product", "")),
         })
@@ -120,10 +123,10 @@ def summary(request):
     else:
         rows = _summary_rows(request.user, data)
         totals = {key: sum(r[key] for r in rows) for key in
-                  ("sent", "tracked_sent", "sent_elsewhere", "sent_today", "opened", "clicked", "replied",
-                   "mailed", "contacts")}
-        totals.update(open_rate=_pct(totals["opened"], totals["tracked_sent"]),
-                      click_rate=_pct(totals["clicked"], totals["tracked_sent"]),
+                  ("sent", "tracked_sent", "sent_elsewhere", "rate_base", "sent_today", "opened", "clicked",
+                   "replied", "mailed", "contacts")}
+        totals.update(open_rate=_pct(totals["opened"], totals["rate_base"]),
+                      click_rate=_pct(totals["clicked"], totals["rate_base"]),
                       reply_rate=_pct(totals["replied"], totals["mailed"]))
         ctx.update(rows=rows, totals=totals, generated_at=data.get("generatedAt"))
     return render(request, "email_marketing/_summary.html", ctx)

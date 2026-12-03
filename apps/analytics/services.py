@@ -393,7 +393,8 @@ class DashboardData:
                 continue
             c = self.counts(res.key)
             cards.append({
-                "module": module, "resource": res, "total": c["total"], "completed": c["completed"],
+                "module": module, "number": len(cards) + 1,  # no gaps where modules are switched off
+                "resource": res, "total": c["total"], "completed": c["completed"],
                 "pending": c["pending"], "overdue": c["overdue"],
                 # every record added counts as done; dropped ones (rejected, cancelled, lost…) do not
                 "pct": m.pct(c["total"] - c["closed"], c["total"]),

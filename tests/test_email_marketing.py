@@ -165,3 +165,16 @@ def test_product_card_waits_for_a_sleeping_email_system(linked, admin_user, prod
     with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("timed out")):
         card = login(admin_user).get(url).content.decode()
     assert "Waiting for the email system" in card and 'hx-trigger="load delay:20s"' in card
+
+
+def test_open_rate_over_all_sent_is_per_product(linked, admin_user, products, login):
+    procurement, workforce = products
+    procurement.emails_sent_elsewhere, procurement.email_rates_over_all_sent = 800, True  # 200 tracked + 800
+    procurement.save()
+    workforce.emails_sent_elsewhere = 100  # rate stays on its 100 tracked
+    workforce.save()
+    with mock.patch("urllib.request.urlopen", return_value=_respond(SUMMARY)):
+        card = login(admin_user).get(reverse("email_marketing:product_stats") + "?product=proceaze").content.decode()
+        other = login(admin_user).get(reverse("email_marketing:product_stats") + "?product=shifteaze").content.decode()
+    assert "<strong>1000</strong>sent" in card and "5.0%" in card and "open rate is of all 1000 sent" in card
+    assert "30.0%" in other and "open rate is of 100 tracked" in other

@@ -33,10 +33,10 @@
       {% endif %}
       {% if m.key == "outreach" and nav_email_url %}
       <a class="nav-link {% if resource and resource.module == m.key %}active{% endif %}" href="{{ nav_email_url }}" title="{{ m.label }}: opens the email marketing dashboard{% if nav_current_product %} for {{ nav_current_product.name }}{% endif %}">
-        <i class="bi {{ m.icon }}"></i><span class="label">{{ m.number }}. {{ m.short_label }}</span></a>
+        <i class="bi {{ m.icon }}"></i><span class="label">{{ forloop.counter }}. {{ m.short_label }}</span></a>
       {% else %}
       <a class="nav-link {% if resource and resource.module == m.key %}active{% endif %}" href="{{ murl }}" title="{{ m.label }}">
-        <i class="bi {{ m.icon }}"></i><span class="label">{{ m.number }}. {{ m.short_label }}</span></a>
+        <i class="bi {{ m.icon }}"></i><span class="label">{{ forloop.counter }}. {{ m.short_label }}</span></a>
       {% endif %}
     {% endfor %}
     <a class="nav-link {% if resource and resource.module == 'tasks' %}active{% endif %}" href="{% if nav_current_product %}{% url 'products:records' nav_current_product.slug 'tasks' %}{% else %}{% url 'records:list' 'tasks' %}{% endif %}">

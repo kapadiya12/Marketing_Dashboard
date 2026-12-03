@@ -143,6 +143,8 @@ def base_context(request, resource, product):
     return {
         "resource": resource,
         "module": module,
+        "module_number": (product.module_number(module.key) if product is not None else None) or getattr(
+            module, "number", None),
         "module_resources": [registry.get(k) for k in module.resources] if module else [resource],
         "scope_product": product,
         "can_write": bool(product_ids_for(request.user, resource.module, "write")) if product is None
