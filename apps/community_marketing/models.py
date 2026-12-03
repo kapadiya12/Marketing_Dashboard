@@ -3,6 +3,15 @@ from django.db import models
 from apps.core.models import BaseRecord
 
 
+# Screenshots of posted answers, shown on the post's card and page. Files live in static/img/reddit/.
+# Keyed by (product slug, community / subreddit).
+POST_SCREENSHOTS = {
+    ("shifteaze", "r/managers"): "img/reddit/shifteaze-r-managers.png",
+    ("shifteaze", "r/BPOinPH"): "img/reddit/shifteaze-r-bpoinph.png",
+    ("shifteaze", "Reddit (shift scheduling thread)"): "img/reddit/shifteaze-shift-scheduling-thread.png",
+}
+
+
 class CommunityPost(BaseRecord):
     RESOURCE_KEY = "community"
 
@@ -39,6 +48,11 @@ class CommunityPost(BaseRecord):
 
     def __str__(self):
         return self.topic[:120]
+
+    @property
+    def screenshot(self):
+        """Static path of this post's screenshot, or None."""
+        return POST_SCREENSHOTS.get((self.product.slug, self.community))
 
     @property
     def engagement(self):

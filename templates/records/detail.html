@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui static %}
 {% block title %}{{ object }}{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -91,6 +91,13 @@
       {% endif %}
     </div>
     {% endfor %}
+
+    {% if object.screenshot %}
+    <div class="card mb-3" id="screenshot">
+      <div class="card-header"><h3 class="card-title">Screenshot of the post</h3></div>
+      <div class="card-body"><a href="{% static object.screenshot %}" target="_blank" rel="noopener noreferrer"><img src="{% static object.screenshot %}" alt="Screenshot of the posted answer on {{ object.community }}" class="img-fluid rounded border"></a></div>
+    </div>
+    {% endif %}
 
     <div class="card mb-3" id="attachments">
       <div class="card-header"><h3 class="card-title">Attachments & evidence</h3><span class="badge bg-light text-dark border">{{ attachments|length }}</span></div>

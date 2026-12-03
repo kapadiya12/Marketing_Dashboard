@@ -1,4 +1,4 @@
-{% load ui %}
+{% load ui static %}
 {% if page.object_list %}
 <div class="reveal row g-3">
   {% for obj in page.object_list %}
@@ -16,6 +16,7 @@
             {% if obj.answer_summary %}<div class="qa-answer">{{ obj.answer_summary|linebreaksbr }}</div>
             {% else %}<span class="text-muted fst-italic">No answer written yet.</span>{% endif %}
           </div>
+          {% if obj.screenshot %}<a class="d-block mt-3" href="{% static obj.screenshot %}" target="_blank" rel="noopener noreferrer" title="Open the screenshot full size"><img src="{% static obj.screenshot %}" alt="Screenshot of the posted answer on {{ obj.community }}" class="img-fluid rounded border" loading="lazy" style="max-height:340px;object-fit:cover;object-position:top;width:100%"></a>{% endif %}
         </div>
         <div class="card-footer bg-transparent d-flex flex-wrap align-items-center gap-3 small">
           <span title="Upvotes"><i class="bi bi-hand-thumbs-up text-primary me-1"></i><strong>{{ obj.upvotes }}</strong></span>

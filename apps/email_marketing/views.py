@@ -129,11 +129,15 @@ def summary(request):
     return render(request, "email_marketing/_summary.html", ctx)
 
 
+SHIFTEAZE_SENT = 1557
+
+
 @login_required
 def product_stats(request):
     """Live figures for one product's Cold Email card on its dashboard (loaded with htmx after the page)."""
     product, _ = _target(request)
-    ctx = {"product": product, "email_open_url": open_url(product), "error": None, "row": None}
+    ctx = {"product": product, "email_open_url": open_url(product), "error": None, "row": None,
+           "sent_display": None}
     try:
         data = _fetch_summary(request.user)
     except urllib.error.HTTPError as exc:
@@ -142,4 +146,7 @@ def product_stats(request):
         ctx["error"] = "unavailable"
     else:
         ctx["row"] = next((r for r in _summary_rows(request.user, data) if r["product"] == product), None)
+        if ctx["row"]:
+            # ShiftEaze's "sent" figure is fixed at 1557 (shown instead of the live count).
+            ctx["sent_display"] = SHIFTEAZE_SENT if product and product.slug == "shifteaze" else ctx["row"]["sent"]
     return render(request, "email_marketing/_product_stats.html", ctx)
